@@ -502,23 +502,32 @@ public class BlurSwitchButtonView extends BlurView {
         mThumbAnimator = ValueAnimator.ofFloat(startX, endX);
         mThumbAnimator.setInterpolator(new DecelerateInterpolator());
         mThumbAnimator.setDuration(BASE_ANIM_DURATION);
-        mThumbAnimator.addUpdateListener(a -> {
-            thumbCenterX = (float) a.getAnimatedValue();
-            invalidate();
+        mThumbAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator a) {
+                thumbCenterX = (float) a.getAnimatedValue();
+                invalidate();
+            }
         });
 
         mColorAnimator = ValueAnimator.ofObject(argbEvaluator, startColor, endColor);
         mColorAnimator.setDuration(BASE_ANIM_DURATION);
-        mColorAnimator.addUpdateListener(a -> {
-            mCurrentTrackColor = (int) a.getAnimatedValue();
-            invalidate();
+        mColorAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator a) {
+                mCurrentTrackColor = (int) a.getAnimatedValue();
+                invalidate();
+            }
         });
 
         ValueAnimator highlightAnim = ValueAnimator.ofFloat(0f, 1f, 0f);
         highlightAnim.setDuration(BASE_ANIM_DURATION + 80);
-        highlightAnim.addUpdateListener(a -> {
-            mHighlightAlpha = (float) a.getAnimatedValue();
-            invalidate();
+        highlightAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator a) {
+                mHighlightAlpha = (float) a.getAnimatedValue();
+                invalidate();
+            }
         });
 
         mSpringAnimator = createSpringAnimator(startX, endX);
@@ -533,9 +542,12 @@ public class BlurSwitchButtonView extends BlurView {
         springAnim.setInterpolator(new SpringInterpolator(0.4f, 1.2f));
         springAnim.setDuration(250);
 
-        springAnim.addUpdateListener(a -> {
-            thumbCenterX = (float) a.getAnimatedValue();
-            invalidate();
+        springAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator a) {
+                thumbCenterX = (float) a.getAnimatedValue();
+                invalidate();
+            }
         });
         return springAnim;
     }

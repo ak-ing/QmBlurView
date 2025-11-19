@@ -2,6 +2,7 @@ package com.qmdeve.blurview.util;
 
 import android.content.res.Resources;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.os.Build;
@@ -136,6 +137,40 @@ public class Utils {
             }
         } catch (Exception e) {
             Log.e(TAG, "Error disabling hardware bitmaps: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Get accumulated scale from view to ancestor
+     */
+    public static float[] getAccumulatedScale(View view, View ancestor) {
+        float scaleX = 1f;
+        float scaleY = 1f;
+
+        View current = view;
+        while (current != null && current != ancestor) {
+            scaleX *= current.getScaleX();
+            scaleY *= current.getScaleY();
+
+            if (current.getParent() instanceof View) {
+                current = (View) current.getParent();
+            } else {
+                break;
+            }
+        }
+
+        return new float[]{scaleX, scaleY};
+    }
+
+    /**
+     * Apply canvas transformations considering view scale and offset
+     */
+    public static void applyCanvasTransform(Canvas canvas, int offsetX, int offsetY, float viewScaleX, float viewScaleY) {
+        if (viewScaleX != 1f || viewScaleY != 1f) {
+            canvas.translate(-offsetX / viewScaleX, -offsetY / viewScaleY);
+            canvas.scale(1f / viewScaleX, 1f / viewScaleY);
+        } else {
+            canvas.translate(-offsetX, -offsetY);
         }
     }
 }

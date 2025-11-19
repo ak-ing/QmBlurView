@@ -125,10 +125,6 @@ public abstract class BaseBlurView extends View {
                 mBitmapToBlur = Bitmap.createBitmap(scaledWidth, scaledHeight, Bitmap.Config.ARGB_8888);
                 mBlurringCanvas = new Canvas(mBitmapToBlur);
                 mBlurredBitmap = Bitmap.createBitmap(scaledWidth, scaledHeight, Bitmap.Config.ARGB_8888);
-
-                // Ensure software bitmaps for compatibility
-                mBitmapToBlur = Utils.ensureSoftwareBitmap(mBitmapToBlur);
-                mBlurredBitmap = Utils.ensureSoftwareBitmap(mBlurredBitmap);
             } catch (OutOfMemoryError e) {
                 release();
                 return false;
@@ -144,16 +140,14 @@ public abstract class BaseBlurView extends View {
 
     protected void blur(Bitmap input, Bitmap output) {
         try {
-            // Ensure input is software bitmap
-            Bitmap softwareInput = Utils.ensureSoftwareBitmap(input);
-            mBlur.blur(softwareInput, output);
+            mBlur.blur(input, output);
         } catch (IllegalArgumentException e) {
             if (e.getMessage() != null &&
                 e.getMessage().contains("Software rendering doesn't support hardware bitmaps")) {
                 Log.e(Utils.TAG, "Hardware bitmap error detected, converting and retrying");
-                // Force conversion and retry
-                Bitmap softwareInput = input.copy(Bitmap.Config.ARGB_8888, false);
-                Bitmap softwareOutput = output.copy(Bitmap.Config.ARGB_8888, false);
+                // Ensure input is software bitmap
+                Bitmap softwareInput = Utils.ensureSoftwareBitmap(input);
+                Bitmap softwareOutput = Utils.ensureSoftwareBitmap(output);
                 if (softwareInput != null && softwareOutput != null) {
                     mBlur.blur(softwareInput, softwareOutput);
                 } else {
@@ -184,6 +178,11 @@ public abstract class BaseBlurView extends View {
                 int offsetX = locSelf[0] - locDecor[0];
                 int offsetY = locSelf[1] - locDecor[1];
 
+                // Get accumulated scale transformations from all parent views
+                float[] scale = Utils.getAccumulatedScale(BaseBlurView.this, decor);
+                float viewScaleX = scale[0];
+                float viewScaleY = scale[1];
+
                 mBitmapToBlur.eraseColor(0);
 
                 int saveCount = mBlurringCanvas.save();
@@ -192,30 +191,10 @@ public abstract class BaseBlurView extends View {
                     float scaleX = 1f * mBitmapToBlur.getWidth() / getWidth();
                     float scaleY = 1f * mBitmapToBlur.getHeight() / getHeight();
                     mBlurringCanvas.scale(scaleX, scaleY);
-                    mBlurringCanvas.translate(-offsetX, -offsetY);
+                    // Apply canvas transformations considering view scale and offset
+                    Utils.applyCanvasTransform(mBlurringCanvas, offsetX, offsetY, viewScaleX, viewScaleY);
 
-                    try {
-                        decor.draw(mBlurringCanvas);
-                    } catch (IllegalArgumentException e) {
-                        if (e.getMessage() != null &&
-                            e.getMessage().contains("Software rendering doesn't support hardware bitmaps")) {
-                            Log.w(Utils.TAG, "Hardware bitmap detected during draw, converting and retrying");
-                            // Convert hardware bitmaps in the view hierarchy
-                            Utils.disableHardwareBitmapsInView(decor);
-                            // Retry the draw
-                            try {
-                                mBlurringCanvas.restoreToCount(saveCount);
-                                saveCount = mBlurringCanvas.save();
-                                mBlurringCanvas.scale(scaleX, scaleY);
-                                mBlurringCanvas.translate(-offsetX, -offsetY);
-                                decor.draw(mBlurringCanvas);
-                            } catch (Exception retryError) {
-                                Log.e(Utils.TAG, "Retry after hardware bitmap conversion failed: " + retryError.getMessage());
-                            }
-                        } else {
-                            throw e;
-                        }
-                    }
+                    decor.draw(mBlurringCanvas);
                 } finally {
                     mIsRendering = false;
                     mBlurringCanvas.restoreToCount(saveCount);

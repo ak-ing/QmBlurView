@@ -60,7 +60,12 @@ public class BlurTitlebarView extends BlurView {
         setFocusable(true);
         initAttrs(context, attrs);
         setCornerRadius(0);
-        post(this::adjustForStatusBar);
+        post(new Runnable() {
+            @Override
+            public void run() {
+                adjustForStatusBar();
+            }
+        });
     }
 
     private void initAttrs(Context context, AttributeSet attrs) {
@@ -74,8 +79,18 @@ public class BlurTitlebarView extends BlurView {
 
         if (mCenterTitle) {
             if (getWidth() == 0 || mTitle == null) {
-                post(() -> setTitlePositionImmediately(mCenterTitle));
-                post(() -> setSubtitlePositionImmediately(mCenterTitle));
+                post(new Runnable() {
+                    @Override
+                    public void run() {
+                        setTitlePositionImmediately(mCenterTitle);
+                    }
+                });
+                post(new Runnable() {
+                    @Override
+                    public void run() {
+                        setSubtitlePositionImmediately(mCenterTitle);
+                    }
+                });
             } else {
                 setTitlePositionImmediately(mCenterTitle);
                 setSubtitlePositionImmediately(mCenterTitle);
@@ -270,9 +285,12 @@ public class BlurTitlebarView extends BlurView {
         mTitleAnimator = ValueAnimator.ofFloat(mTitleOffsetX, targetOffset);
         mTitleAnimator.setInterpolator(new DecelerateInterpolator());
         mTitleAnimator.setDuration(300);
-        mTitleAnimator.addUpdateListener(a -> {
-            mTitleOffsetX = (float) a.getAnimatedValue();
-            invalidate();
+        mTitleAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator a) {
+                mTitleOffsetX = (float) a.getAnimatedValue();
+                invalidate();
+            }
         });
         mTitleAnimator.start();
     }
@@ -290,20 +308,33 @@ public class BlurTitlebarView extends BlurView {
         mSubtitleAnimator = ValueAnimator.ofFloat(mSubtitleOffsetX, targetOffset);
         mSubtitleAnimator.setInterpolator(new DecelerateInterpolator());
         mSubtitleAnimator.setDuration(300);
-        mSubtitleAnimator.addUpdateListener(a -> {
-            mSubtitleOffsetX = (float) a.getAnimatedValue();
-            invalidate();
+        mSubtitleAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator a) {
+                mSubtitleOffsetX = (float) a.getAnimatedValue();
+                invalidate();
+            }
         });
         mSubtitleAnimator.start();
     }
 
-    public void setCenterTitle(boolean center) {
+    public void setCenterTitle(final boolean center) {
         if (mCenterTitle == center) return;
         mCenterTitle = center;
 
         if (getWidth() == 0 || mTitle == null) {
-            post(() -> animateTitleToCenter(center));
-            post(() -> animateSubtitleToCenter(center));
+            post(new Runnable() {
+                @Override
+                public void run() {
+                    animateTitleToCenter(center);
+                }
+            });
+            post(new Runnable() {
+                @Override
+                public void run() {
+                    animateSubtitleToCenter(center);
+                }
+            });
         } else {
             animateTitleToCenter(center);
             animateSubtitleToCenter(center);

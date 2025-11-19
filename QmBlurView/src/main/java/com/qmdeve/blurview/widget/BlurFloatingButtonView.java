@@ -65,12 +65,15 @@ public class BlurFloatingButtonView extends BlurView {
 
         applyRippleEffect();
 
-        super.setOnLongClickListener(v -> {
-            if (mLongPressListener != null) {
-                mLongPressListener.onLongPress(this);
-                return true;
+        super.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                if (mLongPressListener != null) {
+                    mLongPressListener.onLongPress(BlurFloatingButtonView.this);
+                    return true;
+                }
+                return false;
             }
-            return false;
         });
     }
 
@@ -143,7 +146,12 @@ public class BlurFloatingButtonView extends BlurView {
     public void setCornerRadius(float radius) {
         super.setCornerRadius(radius);
         mRippleCornerRadius = radius;
-        post(this::applyRippleEffect);
+        post(new Runnable() {
+            @Override
+            public void run() {
+                applyRippleEffect();
+            }
+        });
     }
 
     @Override
@@ -168,22 +176,25 @@ public class BlurFloatingButtonView extends BlurView {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        post(() -> {
-            View parent = (View) getParent();
-            if (parent != null) {
-                int parentHeight = parent.getHeight();
-                int parentWidth = parent.getWidth();
-                float bottomMargin = Utils.dp2px(getResources(), 32)
-                        + Utils.getNavigationBarHeight(this);
-                float side = Utils.dp2px(getResources(), 34);
+        post(new Runnable() {
+            @Override
+            public void run() {
+                View parent = (View) getParent();
+                if (parent != null) {
+                    int parentHeight = parent.getHeight();
+                    int parentWidth = parent.getWidth();
+                    float bottomMargin = Utils.dp2px(getResources(), 32)
+                            + Utils.getNavigationBarHeight(BlurFloatingButtonView.this);
+                    float side = Utils.dp2px(getResources(), 34);
 
-                float x = (mPosition == POSITION_RIGHT)
-                        ? parentWidth - getWidth() - side
-                        : side;
-                float y = parentHeight - getHeight() - bottomMargin;
+                    float x = (mPosition == POSITION_RIGHT)
+                            ? parentWidth - getWidth() - side
+                            : side;
+                    float y = parentHeight - getHeight() - bottomMargin;
 
-                setX(x);
-                setY(y);
+                    setX(x);
+                    setY(y);
+                }
             }
         });
     }

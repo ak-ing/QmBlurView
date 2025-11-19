@@ -45,11 +45,14 @@ public class BlurNative implements Blur {
                         10L,
                         TimeUnit.SECONDS,
                         new LinkedBlockingQueue<>(),
-                        r -> {
-                            Thread t = new Thread(r, "NativeBlurThread");
-                            t.setPriority(Thread.MIN_PRIORITY);
-                            t.setDaemon(true);
-                            return t;
+                        new ThreadFactory() {
+                            @Override
+                            public Thread newThread(Runnable r) {
+                                Thread t = new Thread(r, "NativeBlurThread");
+                                t.setPriority(Thread.MIN_PRIORITY);
+                                t.setDaemon(true);
+                                return t;
+                            }
                         }
                 );
             }
@@ -87,21 +90,24 @@ public class BlurNative implements Blur {
         }
     }
 
-    private void doBlurRound(Bitmap bitmap, int round) {
+    private void doBlurRound(final Bitmap bitmap, final int round) {
         if (executorService == null || executorService.isShutdown()) return;
 
-        int r = (int) radius;
-        CountDownLatch latch = new CountDownLatch(threadCount);
+        final int r = (int) radius;
+        final CountDownLatch latch = new CountDownLatch(threadCount);
 
         for (int i = 0; i < threadCount; i++) {
             final int index = i;
-            executorService.execute(() -> {
-                try {
-                    blur(bitmap, r, threadCount, index, round);
-                } catch (Exception e) {
-                    if (isDebug(null)) e.printStackTrace();
-                } finally {
-                    latch.countDown();
+            executorService.execute(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        blur(bitmap, r, threadCount, index, round);
+                    } catch (Exception e) {
+                        if (isDebug(null)) e.printStackTrace();
+                    } finally {
+                        latch.countDown();
+                    }
                 }
             });
         }
