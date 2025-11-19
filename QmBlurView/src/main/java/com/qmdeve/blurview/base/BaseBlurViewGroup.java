@@ -196,6 +196,11 @@ public class BaseBlurViewGroup {
                 int offsetX = locSelf[0] - locDecor[0];
                 int offsetY = locSelf[1] - locDecor[1];
 
+                // Get accumulated scale transformations from all parent views
+                float[] scale = Utils.getAccumulatedScale(mHostView, decor);
+                float viewScaleX = scale[0];
+                float viewScaleY = scale[1];
+
                 mBitmapToBlur.eraseColor(0);
 
                 int saveCount = mBlurringCanvas.save();
@@ -204,7 +209,8 @@ public class BaseBlurViewGroup {
                     float scaleX = 1f * mBitmapToBlur.getWidth() / mHostView.getWidth();
                     float scaleY = 1f * mBitmapToBlur.getHeight() / mHostView.getHeight();
                     mBlurringCanvas.scale(scaleX, scaleY);
-                    mBlurringCanvas.translate(-offsetX, -offsetY);
+                    // Apply canvas transformations considering view scale and offset
+                    Utils.applyCanvasTransform(mBlurringCanvas, offsetX, offsetY, viewScaleX, viewScaleY);
 
                     try {
                         decor.draw(mBlurringCanvas);

@@ -184,6 +184,11 @@ public abstract class BaseBlurView extends View {
                 int offsetX = locSelf[0] - locDecor[0];
                 int offsetY = locSelf[1] - locDecor[1];
 
+                // Get accumulated scale transformations from all parent views
+                float[] scale = Utils.getAccumulatedScale(BaseBlurView.this, decor);
+                float viewScaleX = scale[0];
+                float viewScaleY = scale[1];
+
                 mBitmapToBlur.eraseColor(0);
 
                 int saveCount = mBlurringCanvas.save();
@@ -192,7 +197,8 @@ public abstract class BaseBlurView extends View {
                     float scaleX = 1f * mBitmapToBlur.getWidth() / getWidth();
                     float scaleY = 1f * mBitmapToBlur.getHeight() / getHeight();
                     mBlurringCanvas.scale(scaleX, scaleY);
-                    mBlurringCanvas.translate(-offsetX, -offsetY);
+                    // Apply canvas transformations considering view scale and offset
+                    Utils.applyCanvasTransform(mBlurringCanvas, offsetX, offsetY, viewScaleX, viewScaleY);
 
                     try {
                         decor.draw(mBlurringCanvas);
